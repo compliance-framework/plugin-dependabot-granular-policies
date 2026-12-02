@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/compliance-framework/plugin-dependabot-granular-policies/compare/v0.2.1...v0.2.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump opa to v1.22.0 ([#13](https://github.com/compliance-framework/plugin-dependabot-granular-policies/issues/13)) ([080c960](https://github.com/compliance-framework/plugin-dependabot-granular-policies/commit/080c960d33da4c4a7c758cb14aa365f5cc25967b))
+
 ## [0.2.1](https://github.com/compliance-framework/plugin-dependabot-granular-policies/compare/v0.2.0...v0.2.1) (2026-10-28)
 
 
