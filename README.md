@@ -127,6 +127,22 @@ Or via Make:
 make test
 ```
 
+### With the plugin
+
+`opa test` uses inputs that somebody wrote by hand. The CI job `plugin` takes them from
+[plugin-dependabot](https://github.com/compliance-framework/plugin-dependabot): it runs the plugin, at the head of its `main`
+branch, against an emulator of the GitHub API, and checks what each policy says of a number of states of GitHub.
+
+The states are in the plugin's repo: `e2e/scenarios/plugin-dependabot-granular-policies/<check>/*.yaml`, and an entry for each policy in
+`checks.json` there. The job warns about a policy that has none. Merge a new policy here first, and then add its scenarios there.
+
+To run it on your machine, with the programs that the
+[plugin's README](https://github.com/compliance-framework/plugin-dependabot#testing-against-the-emulator) names in `PATH`:
+
+```shell
+../plugin-dependabot/e2e/check.sh policies granular .
+```
+
 ## Bundling
 
 ```shell
