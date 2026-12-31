@@ -1,0 +1,14 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata: { name: open-alert-unreadable, description: "GitHub refuses the alerts, one of which the policy would find" }
+extends: baseline
+check:
+  id: open_alert
+  outcome: not-sent
+  agent: fails
+  subject: { repository: app, organization: example-org, cve_id: CVE-2026-1000 }
+faults:
+  - { kind: status, op: dependabot/list-alerts-for-repo, status: 403 }
+state:
+  alert:
+    - { key: example-org/app/1, merge: { state: open, auto_dismissed_at: null, security_vulnerability: { severity: low }, security_advisory: { cve_id: CVE-2026-1000 } } }

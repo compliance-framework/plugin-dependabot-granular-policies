@@ -1,0 +1,14 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata: { name: stale-dismissed-alert-unreadable, description: "GitHub refuses the alerts, one of which the policy would find" }
+extends: baseline
+check:
+  id: stale_dismissed_alert
+  outcome: not-sent
+  agent: fails
+  subject: { repository: app, organization: example-org, cve_id: CVE-2026-1000 }
+faults:
+  - { kind: status, op: dependabot/list-alerts-for-repo, status: 403 }
+state:
+  alert:
+    - { key: example-org/app/1, merge: { state: dismissed, auto_dismissed_at: null, dismissed_at: "2025-10-17T11:59:59Z", dismissed_reason: tolerable_risk, security_advisory: { cve_id: CVE-2026-1000 } } }

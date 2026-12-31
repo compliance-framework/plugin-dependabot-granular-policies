@@ -111,37 +111,33 @@ violation[{"id": "open_cve_alert"}] if {
 }
 ```
 
-## Requirements
+## Add a policy
 
-Install [opa](https://www.openpolicyagent.org/docs/latest/#running-opa) for testing and building bundles.
+You need Go, git and [`opa`](https://www.openpolicyagent.org/docs/latest/#running-opa). Everything else is fetched for you.
 
-## Testing
+1. Write `policies/my_policy.rego`, and tests for it in `policies/my_policy_test.rego`. `opa test policies` runs them. Give every
+   violation an id: `violation[{"id": "too_many_alerts"}] if { ... }`.
+2. `make scenarios POLICY=my_policy` writes three files into `scenarios/my_policy/`: `pass.yaml` and `fail.yaml`, on which the
+   policy has to pass and to fail, and `unreadable.yaml`, in which the plugin cannot read the data.
+3. Write what each `FILL_IN` in them asks for. The scenarios of the other policies are good examples.
+4. `make check POLICY=my_policy` runs the policy on them, and says what to do when something is not as expected. `make check`
+   runs all policies.
+5. Open the pull request. CI runs the same check, and fails when a scenario is missing.
 
-```shell
-opa test policies
-```
+`opa test` uses inputs that somebody wrote by hand. `make check` takes them from
+[plugin-dependabot](https://github.com/compliance-framework/plugin-dependabot): it runs the plugin with the real agent
+against an emulator of the GitHub API, in the state that the scenario describes. So it finds a field with a wrong name.
 
-Or via Make:
+You need a change in the plugin's repo only when your policy reads something that the plugin does not collect yet. To try both
+together, use `make check PLUGIN=../plugin-dependabot`.
 
-```shell
-make test
-```
+[The guide of the harness](https://github.com/compliance-framework/ccf-plugin-harness/blob/main/docs/policy-test.md) has more, such
+as what to write when the data cannot be read.
 
-### With the plugin
+### The version of the plugin
 
-`opa test` uses inputs that somebody wrote by hand. The CI job `plugin` takes them from
-[plugin-dependabot](https://github.com/compliance-framework/plugin-dependabot): it runs the plugin, at the head of its `main`
-branch, against an emulator of the GitHub API, and checks what each policy says of a number of states of GitHub.
-
-The states are in the plugin's repo: `e2e/scenarios/plugin-dependabot-granular-policies/<check>/*.yaml`, and an entry for each policy in
-`checks.json` there. The job warns about a policy that has none. Merge a new policy here first, and then add its scenarios there.
-
-To run it on your machine, with the programs that the
-[plugin's README](https://github.com/compliance-framework/plugin-dependabot#testing-against-the-emulator) names in `PATH`:
-
-```shell
-../plugin-dependabot/e2e/check.sh policies granular .
-```
+`scenarios/plugin.yaml` names the version of the plugin that the policies are checked with, a release or a full commit. To take a
+new one, change it in a pull request of its own. CI then shows what that changes for the policies.
 
 ## Bundling
 
