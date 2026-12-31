@@ -11,7 +11,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: compliance-framework/workflows/.github/workflows/ci-policies.yml@6d12e24b494b7a81ecc42c0f72ee19e1bb06cde8 # v1.11.1
+    uses: compliance-framework/workflows/.github/workflows/ci-policies.yml@d1447e03789ae90095eeae5281a0196906781c1b # v1.12.0
     permissions:
       actions: read
       contents: read
@@ -19,88 +19,15 @@ jobs:
       security-events: write
     secrets: inherit
 
-  # The policies of this commit with the plugin that gives them their input, at the head of its default branch. The plugin's
-  # repo has the scenarios too, and e2e/check.sh, which its own CI runs with the policies' default branch.
-  plugin:
-    name: plugin
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.state == 'closed') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    env:
-      PLUGIN: plugin-dependabot
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: ${{ github.event.repository.name }} # check.sh finds the scenarios by the name of this folder
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: compliance-framework/${{ env.PLUGIN }}
-          path: plugin
-          persist-credentials: false
-      - name: Say which commit of the plugin this is
-        run: echo "$PLUGIN at $(git -C plugin log -1 --format='%H, %s')" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: plugin/go.mod
-          cache-dependency-path: |
-            plugin/go.sum
-            plugin/emulator/go.sum
-      - name: Get the agent and the harness
-        # The versions that the plugin has in go.mod and emulator/go.mod. go install cannot build harness-policy, and both
-        # programs of the harness have to be of one release.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir "$RUNNER_TEMP/bin" "$RUNNER_TEMP/harness"
-          agent="$(go -C plugin list -m -f '{{.Version}}' github.com/compliance-framework/agent)"
-          GOBIN="$RUNNER_TEMP/bin" go install "github.com/compliance-framework/agent@$agent"
-          harness="$(go -C plugin/emulator list -m -f '{{.Version}}' github.com/compliance-framework/ccf-plugin-harness)"
-          cd "$RUNNER_TEMP/harness"
-          gh release download "$harness" --repo compliance-framework/ccf-plugin-harness \
-            --pattern '*_linux_amd64.tar.gz' --pattern '*_checksums.txt'
-          sha256sum --check --strict --ignore-missing ./*_checksums.txt
-          tar -xzf ./*_linux_amd64.tar.gz -C "$RUNNER_TEMP/bin" harness harness-policy
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Check the policies with their plugin
-        env:
-          OUT: ${{ runner.temp }}/policies
-          REPO: ${{ github.event.repository.name }}
-        run: plugin/e2e/check.sh policies granular "$REPO"
-      - name: Name the policies without a scenario
-        # A warning and no failure: the scenarios are in the plugin's repo, so those of a new policy come after it.
-        if: ${{ !cancelled() }}
-        env:
-          REPO: ${{ github.event.repository.name }}
-        working-directory: ${{ github.event.repository.name }}
-        run: |
-          checks="../plugin/e2e/scenarios/$REPO/checks.json"
-          find policies -name '*.rego' ! -name '*_test.rego' | sort | while read -r file; do
-            package="$(sed -n 's/^package[[:space:]]*//p' "$file")"
-            if ! jq -e --arg p "$package" 'any(.checks[]; .package == $p)' "$checks" >/dev/null; then
-              echo "::warning file=$file::$package has no scenarios in $PLUGIN, so it was not checked with the plugin"
-            fi
-          done
-      - name: Upload the reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: policies
-          path: ${{ runner.temp }}/policies
-          retention-days: 14
-          if-no-files-found: ignore
-
   release-checks:
-    uses: compliance-framework/workflows/.github/workflows/release-checks.yml@6d12e24b494b7a81ecc42c0f72ee19e1bb06cde8 # v1.11.1
+    uses: compliance-framework/workflows/.github/workflows/release-checks.yml@d1447e03789ae90095eeae5281a0196906781c1b # v1.12.0
     permissions:
       contents: read
 
   notify:
-    needs: [ci, plugin, release-checks]
+    needs: [ci, release-checks]
     if: always()
-    uses: compliance-framework/workflows/.github/workflows/notify-failure.yml@6d12e24b494b7a81ecc42c0f72ee19e1bb06cde8 # v1.11.1
+    uses: compliance-framework/workflows/.github/workflows/notify-failure.yml@d1447e03789ae90095eeae5281a0196906781c1b # v1.12.0
     with:
       needs: ${{ toJSON(needs) }}
     permissions:
